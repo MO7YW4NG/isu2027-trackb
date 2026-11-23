@@ -18,6 +18,7 @@ from PIL import Image, ImageEnhance, ImageFilter
 P = Path(os.environ.get("ISU_ROOT", "."))
 sys.path[:0] = [str(P / "starterkit_track_b")]
 os.environ["ISU_WEIGHTS"] = str(P / "weights_noroi")
+os.environ.setdefault("ISU_SIGLIP", str(P / "models/siglip2"))  # SigLIP2 vision tower (see README, Setup)
 os.environ["ISU_AOTI_OFF"] = "1"
 import argparse
 _ap = argparse.ArgumentParser()

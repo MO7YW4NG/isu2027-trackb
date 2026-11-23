@@ -27,6 +27,7 @@ P = Path(os.environ.get("ISU_ROOT", "."))
 SD, OUT, TAG = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
 OUT.mkdir(parents=True, exist_ok=True)
 os.environ["ISU_WEIGHTS"] = str(P / (sys.argv[4] if len(sys.argv) > 4 else "weights"))
+os.environ.setdefault("ISU_SIGLIP", str(P / "models/siglip2"))  # SigLIP2 vision tower (see README, Setup)
 os.environ["ISU_AOTI_OFF"] = "1"  # export the eager modules
 sys.path[:0] = [str(SD), str(P / "starterkit_track_b")]
 import system as S  # noqa: E402

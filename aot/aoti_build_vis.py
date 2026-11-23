@@ -1,6 +1,8 @@
-"""AOTInductor package of the SigLIP2 vision tower only, at a given batch size (static shape), max-autotune, exactly as
-tools/aoti_build.py builds vis.pt2 (batch 2). Checks the package against the eager module and times both batch sizes.
-usage: aoti_build_vis.py <system_dir> <out_dir> <batch>"""
+"""AOTInductor package of the SigLIP2 vision tower only, at a given batch size (static shape), max-autotune, as
+tools/aoti_build.py builds vis_b1.pt2. Checks the package against the eager module and times it.
+march: -march of the package's C++ wrapper, x86-64-v3 by default (the shipped package); use native with compilers
+that lack x86-64-v3 (g++ < 11), as for the RTX 3090 latency runs.
+usage: aoti_build_vis.py <system_dir> <out_dir> <batch> [march]"""
 import os
 import sys
 import time
@@ -15,7 +17,7 @@ if not hasattr(torch.compiler, "is_exporting"):
     torch.compiler.is_exporting = lambda: False
 # The C++ wrapper is compiled with -march=native by default: tie it to a baseline every x86-64 runner since 2015 has
 # (AVX2/FMA/BMI2; AMD Zen and Intel Haswell+), not to the build machine's CPU.
-MARCH = os.environ.get("ISU_MARCH", "x86-64-v3")
+MARCH = sys.argv[4] if len(sys.argv) > 4 else os.environ.get("ISU_MARCH", "x86-64-v3")
 if MARCH != "native":
     import torch._inductor.cpp_builder as _cb
     _orig_flags = _cb._get_optimization_cflags
@@ -29,6 +31,7 @@ P = Path(os.environ.get("ISU_ROOT", "."))
 SD, OUT, B = Path(sys.argv[1]), Path(sys.argv[2]), int(sys.argv[3])
 OUT.mkdir(parents=True, exist_ok=True)
 os.environ.setdefault("ISU_WEIGHTS", str(P / "weights"))
+os.environ.setdefault("ISU_SIGLIP", str(P / "models/siglip2"))  # SigLIP2 vision tower (see README, Setup)
 os.environ["ISU_AOTI_OFF"] = "1"
 sys.path[:0] = [str(SD), str(P / "starterkit_track_b")]
 import system as S  # noqa: E402

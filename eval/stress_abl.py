@@ -18,6 +18,7 @@ from PIL import Image
 P = Path(os.environ.get("ISU_ROOT", "."))
 sys.path[:0] = [str(P / "starterkit_track_b"), str(P / "remote")]
 os.environ["ISU_WEIGHTS"] = str(P / "weights_noroi")
+os.environ.setdefault("ISU_SIGLIP", str(P / "models/siglip2"))  # SigLIP2 vision tower (see README, Setup)
 os.environ["ISU_AOTI_OFF"] = "1"
 WSET = sys.argv[1] if len(sys.argv) > 1 else "aug2"  # aug2 = final recipe, d2l = Stage 2 with the milder augmentation
 FOLD = {"d2l": "ft_d2l_f{k}", "aug2": "ft_aug2_f{k}"}[WSET]
