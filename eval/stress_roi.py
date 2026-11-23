@@ -1,5 +1,5 @@
 """ROI token-drop variant of stress_aug2.py: env ISU_KEEP=<keep.npy> (or "none" = full tokens, same layer loop),
-ISU_TAG names the output dir runs/stress_roi_<tag>. System = cand_v7 (eager, AOTI off).
+ISU_TAG names the output dir runs/stress_roi_<tag>. System = eval/system_v7.py (eager, AOTI off).
 Robustness stress test under capture perturbations.
 
 real: 30 public real photos, out-of-fold (fold-k classifier weights for fold-k photos; face expert is training-free)
@@ -17,18 +17,23 @@ from PIL import Image, ImageEnhance, ImageFilter
 
 P = Path(os.environ.get("ISU_ROOT", "."))
 sys.path[:0] = [str(P / "starterkit_track_b")]
-os.environ["ISU_WEIGHTS"] = str(P / "weights_bf16")
+os.environ["ISU_WEIGHTS"] = str(P / "weights_noroi")
 os.environ["ISU_AOTI_OFF"] = "1"
-OUT = P / f"runs/stress_roi_{os.environ['ISU_TAG']}"
+import argparse
+_ap = argparse.ArgumentParser()
+_ap.add_argument("--tag", default="roi")
+_ap.add_argument("--keep", default=str(P / "runs/roi/keep.npy"), help="patch mask from roi/make_roi_keep.py, or none")
+ARGS = _ap.parse_args()
+OUT = P / f"runs/stress_roi_{ARGS.tag}"
 OUT.mkdir(parents=True, exist_ok=True)
 
-spec = importlib.util.spec_from_file_location("sys_v3", P / "cand_v7/system.py")
+spec = importlib.util.spec_from_file_location("sys_v3", P / "eval/system_v7.py")
 v3 = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(v3)
 S = v3.create_system("cuda")
 assert S.face is not None
-meta = json.loads((P / "weights_bf16/meta.json").read_text())
-_keep = os.environ.get("ISU_KEEP", "none")
+meta = json.loads((P / "weights/meta.json").read_text())
+_keep = ARGS.keep
 _idx = None if _keep == "none" else torch.tensor(
     [0] + [1 + i for i in np.flatnonzero(np.load(_keep).reshape(-1))], device="cuda")
 print("ROI keep", _keep, "tokens", "all" if _idx is None else len(_idx), flush=True)
@@ -168,7 +173,7 @@ CONDS = {
 }
 
 # ---- data ----
-split = json.load(open(P / "runs/q35_9b_udora_r32_e2/split.json"))
+split = json.load(open(P / "splits/split.json"))
 real_ids = sorted(split["real"])
 rng = random.Random(1234)
 perm = real_ids[:]; rng.shuffle(perm)
@@ -222,8 +227,8 @@ def run_items(items, tag):
 t0 = time.time()
 rows = []
 for k in range(5):
-    check_vocab(f"ft_aug2_{k}")
-    load_weights(P / f"runs/ft_aug2_{k}/model.pt")
+    check_vocab(f"ft_aug2_f{k}")
+    load_weights(P / f"runs/ft_aug2_f{k}/model.pt")
     rows += run_items([x for x in real if fold_of[x[0]] == k], "real_oof")
     print(f"fold {k} done {time.time() - t0:.0f}s", flush=True)
 load_weights(P / "runs/ft_aug2_all/model.pt")

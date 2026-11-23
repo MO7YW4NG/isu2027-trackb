@@ -1,5 +1,5 @@
 """Multi-seed CV variant (env ISU_FOLDSEED, ISU_RUNPFX, ISU_REAL_ONLY=1) of the ROI token-drop variant of stress_aug2.py: env ISU_KEEP=<keep.npy> (or "none" = full tokens, same layer loop),
-ISU_TAG names the output dir runs/stress_roi_<tag>. System = cand_v7 (eager, AOTI off).
+ISU_TAG names the output dir runs/stress_roi_<tag>. System = eval/system_v7.py (eager, AOTI off).
 Robustness stress test under capture perturbations.
 
 real: 30 public real photos, out-of-fold (fold-k classifier weights for fold-k photos; face expert is training-free)
@@ -17,20 +17,28 @@ from PIL import Image, ImageEnhance, ImageFilter
 
 P = Path(os.environ.get("ISU_ROOT", "."))
 sys.path[:0] = [str(P / "starterkit_track_b")]
-os.environ["ISU_WEIGHTS"] = str(P / "weights_bf16")
+os.environ["ISU_WEIGHTS"] = str(P / "weights_noroi")
 os.environ["ISU_AOTI_OFF"] = "1"
-OUT = P / f"runs/stress_roi_{os.environ['ISU_TAG']}"
+import argparse
+_ap = argparse.ArgumentParser()
+_ap.add_argument("--tag", default="roi")
+_ap.add_argument("--keep", default=str(P / "runs/roi/keep.npy"), help="patch mask from roi/make_roi_keep.py, or none")
+_ap.add_argument("--fold_seed", type=int, default=1234)
+_ap.add_argument("--runpfx", default="ft_aug2_f")
+_ap.add_argument("--real_only", action="store_true")
+ARGS = _ap.parse_args()
+OUT = P / f"runs/stress_roi_{ARGS.tag}_s{ARGS.fold_seed}"
 OUT.mkdir(parents=True, exist_ok=True)
-RUNPFX = os.environ.get("ISU_RUNPFX", "ft_aug2_")
-REAL_ONLY = os.environ.get("ISU_REAL_ONLY") == "1"
+RUNPFX = ARGS.runpfx
+REAL_ONLY = ARGS.real_only
 
-spec = importlib.util.spec_from_file_location("sys_v3", P / "cand_v7/system.py")
+spec = importlib.util.spec_from_file_location("sys_v3", P / "eval/system_v7.py")
 v3 = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(v3)
 S = v3.create_system("cuda")
 assert S.face is not None
-meta = json.loads((P / "weights_bf16/meta.json").read_text())
-_keep = os.environ.get("ISU_KEEP", "none")
+meta = json.loads((P / "weights/meta.json").read_text())
+_keep = ARGS.keep
 _idx = None if _keep == "none" else torch.tensor(
     [0] + [1 + i for i in np.flatnonzero(np.load(_keep).reshape(-1))], device="cuda")
 print("ROI keep", _keep, "tokens", "all" if _idx is None else len(_idx), flush=True)
@@ -170,9 +178,9 @@ CONDS = {
 }
 
 # ---- data ----
-split = json.load(open(P / "runs/q35_9b_udora_r32_e2/split.json"))
+split = json.load(open(P / "splits/split.json"))
 real_ids = sorted(split["real"])
-rng = random.Random(int(os.environ.get("ISU_FOLDSEED", "1234")))
+rng = random.Random(ARGS.fold_seed)
 perm = real_ids[:]; rng.shuffle(perm)
 fold_of = {r: k for k in range(5) for r in perm[k::5]}
 

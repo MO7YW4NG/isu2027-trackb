@@ -5,7 +5,7 @@
   vis_b1.pt2: SigLIP2 vision tower, input (1, 3, 384, 384) fp16 (one face crop) -> pooler_output
 (backbone + heads as ONE package segfaults in the torch 2.6 AOTI runtime; each part alone runs fine.)
 The shipped bb/heads were built with ISU_MARCH=native on an RTX 3090, vis_b1 with ISU_MARCH=x86-64-v3 on an RTX 3070.
-usage: aoti_build.py <system_dir> <out_dir> <tag: default|autotune>"""
+usage: aoti_build.py <system_dir> <out_dir> <tag: default|autotune> [weights_dir, default weights]"""
 import os, sys, time
 from pathlib import Path
 
@@ -26,7 +26,7 @@ if MARCH != "native":
 P = Path(os.environ.get("ISU_ROOT", "."))
 SD, OUT, TAG = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
 OUT.mkdir(parents=True, exist_ok=True)
-os.environ.setdefault("ISU_WEIGHTS", str(P / "weights_bf16"))
+os.environ["ISU_WEIGHTS"] = str(P / (sys.argv[4] if len(sys.argv) > 4 else "weights"))
 os.environ["ISU_AOTI_OFF"] = "1"  # export the eager modules
 sys.path[:0] = [str(SD), str(P / "starterkit_track_b")]
 import system as S  # noqa: E402

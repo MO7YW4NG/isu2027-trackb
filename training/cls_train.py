@@ -61,7 +61,7 @@ def lab(path):
     return json.loads(Path(path).read_text())
 
 
-split = json.load(open(P / "runs/q35_9b_udora_r32_e2/split.json"))
+split = json.load(open(P / "splits/split.json"))
 val_ids = set(split["val_syn"])
 syn_all = sorted(p.stem for p in (P / "data_ext/images").glob("*_sim.png"))
 syn_tr = [s for s in syn_all if s not in val_ids]

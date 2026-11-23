@@ -5,8 +5,8 @@ driver face was found. Decoding variants (heads argmax, no-"absent", expert over
 offline from these records, so every ablation row comes from the same forward passes.
 
 env ISU_WSET = d2l  -> runs/ft_d2l_f{k} (OOF real) + runs/ft_d2l_all (syn)     [two-stage recipe, aug v1]
-               aug2 -> runs/ft_aug2_{k}  (OOF real) + runs/ft_aug2_all (syn)   [aug v2 fine-tune]
-System = cand_v7 (eager, AOTI off, all tokens). Output runs/stress_abl_<wset>/rows.json
+               aug2 -> runs/ft_aug2_f{k}  (OOF real) + runs/ft_aug2_all (syn)   [aug v2 fine-tune]
+System = eval/system_v7.py (eager, AOTI off, all tokens). Output runs/stress_abl_<wset>/rows.json
 """
 import importlib.util, json, os, random, sys, time
 from collections import Counter
@@ -17,23 +17,23 @@ from PIL import Image
 
 P = Path(os.environ.get("ISU_ROOT", "."))
 sys.path[:0] = [str(P / "starterkit_track_b"), str(P / "remote")]
-os.environ["ISU_WEIGHTS"] = str(P / "weights_bf16")
+os.environ["ISU_WEIGHTS"] = str(P / "weights_noroi")
 os.environ["ISU_AOTI_OFF"] = "1"
-WSET = os.environ["ISU_WSET"]
-FOLD = {"d2l": "ft_d2l_f{k}", "aug2": "ft_aug2_{k}"}[WSET]
+WSET = sys.argv[1] if len(sys.argv) > 1 else "aug2"  # aug2 = final recipe, d2l = Stage 2 with the milder augmentation
+FOLD = {"d2l": "ft_d2l_f{k}", "aug2": "ft_aug2_f{k}"}[WSET]
 ALL = {"d2l": "ft_d2l_all", "aug2": "ft_aug2_all"}[WSET]
 OUT = P / f"runs/stress_abl_{WSET}"
 OUT.mkdir(parents=True, exist_ok=True)
 
-spec = importlib.util.spec_from_file_location("sys_v7", P / "cand_v7/system.py")
+spec = importlib.util.spec_from_file_location("sys_v7", P / "eval/system_v7.py")
 v7 = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(v7)
 S = v7.create_system("cuda")
 assert S.face is not None and getattr(S.net, "keep", None) is None
-meta = json.loads((P / "weights_bf16/meta.json").read_text())
+meta = json.loads((P / "weights/meta.json").read_text())
 
 # perturbations: identical to the earlier stress runs
-spec2 = importlib.util.spec_from_file_location("stress_conds", P / "remote/stress_conds.py")
+spec2 = importlib.util.spec_from_file_location("stress_conds", P / "eval/stress_conds.py")
 sc = importlib.util.module_from_spec(spec2)
 spec2.loader.exec_module(sc)
 CONDS = sc.CONDS
@@ -66,7 +66,7 @@ def scores(crops):
 
 S.face.driver_box, S.face.scores = driver_box, scores
 
-split = json.load(open(P / "runs/q35_9b_udora_r32_e2/split.json"))
+split = json.load(open(P / "splits/split.json"))
 real_ids = sorted(split["real"])
 rng = random.Random(1234)
 perm = real_ids[:]; rng.shuffle(perm)

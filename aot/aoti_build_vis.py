@@ -28,7 +28,7 @@ if MARCH != "native":
 P = Path(os.environ.get("ISU_ROOT", "."))
 SD, OUT, B = Path(sys.argv[1]), Path(sys.argv[2]), int(sys.argv[3])
 OUT.mkdir(parents=True, exist_ok=True)
-os.environ.setdefault("ISU_WEIGHTS", str(P / "weights_bf16_roi"))
+os.environ.setdefault("ISU_WEIGHTS", str(P / "weights"))
 os.environ["ISU_AOTI_OFF"] = "1"
 sys.path[:0] = [str(SD), str(P / "starterkit_track_b")]
 import system as S  # noqa: E402
