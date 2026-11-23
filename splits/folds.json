@@ -1,0 +1,45 @@
+{
+ "seed": 1234,
+ "folds": [
+  [
+   "sample_00002",
+   "sample_00012",
+   "sample_00016",
+   "sample_00020",
+   "sample_00027",
+   "sample_00028"
+  ],
+  [
+   "sample_00000",
+   "sample_00006",
+   "sample_00013",
+   "sample_00017",
+   "sample_00025",
+   "sample_00029"
+  ],
+  [
+   "sample_00003",
+   "sample_00008",
+   "sample_00009",
+   "sample_00021",
+   "sample_00023",
+   "sample_00026"
+  ],
+  [
+   "sample_00001",
+   "sample_00004",
+   "sample_00007",
+   "sample_00010",
+   "sample_00014",
+   "sample_00022"
+  ],
+  [
+   "sample_00005",
+   "sample_00011",
+   "sample_00015",
+   "sample_00018",
+   "sample_00019",
+   "sample_00024"
+  ]
+ ]
+}

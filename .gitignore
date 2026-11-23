@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+runs/
+data/
+data_ext/
+*.safetensors
+*.safetensors.gz
+*.pt2
+*.ts
+*.onnx
+.env
+
