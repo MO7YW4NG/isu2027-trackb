@@ -22,9 +22,9 @@ Run every command from the repository root. Put the challenge data there as publ
 starter kit's Track B folder as `starterkit_track_b/` (the evaluation scripts use its scoring code):
 
 ```
-data/real/sample_000XX_real.jpg        30 labelled real photos (+ labels)
+data/real/sample_000XX_real.jpg        30 labeled real photos (+ labels)
 data/images/sample_000XX_sim.png       their paired renders (one is used to check the detector trace)
-data_ext/images/, data_ext/labels/     5,000 labelled synthetic renders
+data_ext/images/, data_ext/labels/     5,000 labeled synthetic renders
 data_ext/instance_seg/                 instance segmentations (static ROI only)
 ```
 
@@ -64,7 +64,11 @@ python inference/tools/aoti_build.py inference runs/aoti_roi autotune           
 python inference/tools/aoti_build.py inference runs/aoti_full autotune weights_noroi   # the same without the ROI
 ```
 
-`face/face_convert.py` and `face/face_retrace.py` need the InsightFace `buffalo_l` pack in `~/.insightface/models/buffalo_l/` (see the licence
+With the static ROI, `aoti_build.py` exports the backbone and heads in a rewritten form that computes the same products
+in fewer kernels (see its docstring); the submitted packages use this form. `ISU_AOTI_FORM=reference` exports the
+modules unchanged, the form Table III was measured with.
+
+`face/face_convert.py` and `face/face_retrace.py` need the InsightFace `buffalo_l` pack in `~/.insightface/models/buffalo_l/` (see the license
 note below).
 
 ## Inference
@@ -86,17 +90,18 @@ python eval/stress_abl.py aug2               # ablation rows with the final reci
 python eval/stress_roi.py                    # the same system with the static ROI
 python eval/cv_seed_eval.py --fold_seed 7    # another fold assignment of the real photos
 python eval/abl_analyze.py runs/stress_abl_d2l/rows.json runs/stress_abl_aug2/rows.json
-# Table III: SigLIP2 package rebuilt on the measuring host (g++ 9 has no -march=x86-64-v3), then three fresh
-# processes per configuration on an otherwise idle GPU
+# Table III: backbone and heads in the reference form, SigLIP2 package rebuilt on the measuring host (g++ 9 has no
+# -march=x86-64-v3), then three fresh processes per configuration on an otherwise idle GPU
+ISU_AOTI_FORM=reference python inference/tools/aoti_build.py inference runs/aoti_roi autotune weights bb,heads
 python aot/aoti_build_vis.py inference runs/aoti_roi 1 native
 for i in 1 2 3; do for c in eager_full eager_roi aot_full aot_roi; do python eval/lat_rep.py $c; done; done
 ```
 
 `eval/stress_conds.py` defines the 31 capture perturbations.
 
-## Licence
+## License
 
 The code and the weights are released under the Apache License 2.0 (see `LICENSE`). Third-party models keep their own
-licences: DINOv2 (`facebook/dinov2-large`) and SigLIP2 (`google/siglip2-so400m-patch14-384`) are Apache-2.0; the
+licenses: DINOv2 (`facebook/dinov2-large`) and SigLIP2 (`google/siglip2-so400m-patch14-384`) are Apache-2.0; the
 SCRFD-10G detector from InsightFace `buffalo_l` is for non-commercial research only and is therefore not
 redistributed here.
